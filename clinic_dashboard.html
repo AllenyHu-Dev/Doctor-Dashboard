@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinic Operations Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --border: #E4E7EC;
+      --text: #101828;
+      --muted: #667085;
+      --hint: #98A2B3;
+      --purple: #534AB7;
+      --purple-lt: #EEEDFE;
+      --green: #027A48;
+      --green-lt: #ECFDF3;
+      --amber: #B54708;
+      --amber-lt: #FFFAEB;
+      --red: #B42318;
+      --red-lt: #FEF3F2;
+      --gray-lt: #F2F4F7;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .sidebar-logo span {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--purple);
+      letter-spacing: -0.3px;
+    }
+
+    .sidebar-logo small {
+      display: block;
+      font-size: 11px;
+      color: var(--hint);
+      margin-top: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 20px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background 0.15s;
+      text-decoration: none;
+    }
+
+    .nav-item.active {
+      color: var(--purple);
+      border-left-color: var(--purple);
+      background: var(--purple-lt);
+      font-weight: 500;
+    }
+
+    .nav-item:hover:not(.active) {
+      background: var(--bg);
+    }
+
+    .nav-icon {
+      font-size: 16px;
+      opacity: 0.8;
+    }
+
+    /* ── Main ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .topbar-left h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .topbar-left p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .topbar-right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    select,
+    button {
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      font-size: 13px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:hover,
+    select:focus {
+      border-color: var(--purple);
+    }
+
+    .btn-primary {
+      background: var(--purple);
+      color: #fff;
+      border-color: var(--purple);
+      font-weight: 500;
+      padding: 0 16px;
+    }
+
+    .btn-primary:hover {
+      background: #443fa0;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* ── Content ── */
+    .content {
+      padding: 24px 28px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* ── KPI cards ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .kpi-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-top: 6px;
+    }
+
+    .pill-green {
+      background: var(--green-lt);
+      color: var(--green);
+    }
+
+    .pill-red {
+      background: var(--red-lt);
+      color: var(--red);
+    }
+
+    .pill-amber {
+      background: var(--amber-lt);
+      color: var(--amber);
+    }
+
+    /* ── Charts row ── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--hint);
+      margin-bottom: 16px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 200px;
+    }
+
+    /* ── Bar chart (utilization) ── */
+    .util-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .util-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .util-name {
+      font-size: 12px;
+      color: var(--muted);
+      width: 88px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+
+    .util-track {
+      flex: 1;
+      height: 8px;
+      background: var(--gray-lt);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .util-fill {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--purple);
+      transition: width 0.6s ease;
+    }
+
+    .util-pct {
+      font-size: 12px;
+      color: var(--muted);
+      width: 36px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── Table ── */
+    .table-card {
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--hint);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 0 12px 10px;
+    }
+
+    td {
+      padding: 12px 12px;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--bg);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .b-completed {
+      background: var(--green-lt);
+      color: var(--green);
+    }
+
+    .b-pending {
+      background: var(--amber-lt);
+      color: var(--amber);
+    }
+
+    .b-cancelled {
+      background: var(--gray-lt);
+      color: var(--muted);
+    }
+
+    .b-no_show {
+      background: var(--red-lt);
+      color: var(--red);
+    }
+
+    /* ── States ── */
+    .state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+      color: var(--hint);
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .state-icon {
+      font-size: 32px;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .error-banner {
+      background: var(--red-lt);
+      border: 1px solid #FECDCA;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      color: var(--red);
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .leg-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── Section divider ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--hint);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        display: none;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .charts-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <span>&#9679; ClinicOS</span>
+        <small>Admin dashboard</small>
+      </div>
+      <a class="nav-item active" href="#">
+        <span class="nav-icon">&#9646;</span> Overview
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">&#9646;</span> Appointments
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">&#9646;</span> Doctors
+      </a>
+      <a class="nav-item" href="#">
+        <span class="nav-icon">&#9646;</span> Reports
+      </a>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+
+      <!-- Topbar -->
+      <div class="topbar">
+        <div class="topbar-left">
+          <h1>Operations overview</h1>
+          <p id="lastUpdated">Select filters and click Fetch</p>
+        </div>
+        <div class="topbar-right">
+          <select id="branchSel">
+            <option value="">All branches</option>
+            <option value="Makati">Makati</option>
+            <option value="Quezon City">Quezon City</option>
+            <option value="BGC">BGC</option>
+          </select>
+          <select id="filterSel">
+            <option value="today">Today</option>
+            <option value="week">This week</option>
+            <option value="month" selected>This month</option>
+          </select>
+          <button class="btn-primary" id="fetchBtn" onclick="fetchDashboard()">Fetch data</button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+
+        <div class="error-banner" id="errorBanner"></div>
+
+        <!-- KPIs -->
+        <div class="section-label">Key metrics</div>
+        <div class="kpi-grid" id="kpiGrid">
+          <div class="state" style="grid-column:1/-1">
+            <div style="color:var(--hint);font-size:13px">Click "Fetch data" to load the dashboard</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="section-label">Breakdown</div>
+        <div class="charts-row" id="chartsRow" style="display:none">
+          <div class="card">
+            <div class="card-title">Appointment status</div>
+            <div class="card-sub">Distribution for selected period</div>
+            <div class="chart-wrap">
+              <canvas id="donutChart"></canvas>
+            </div>
+            <div class="legend" id="donutLegend"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Doctor utilization</div>
+            <div class="card-sub">Share of appointments handled</div>
+            <div class="util-list" id="utilList"></div>
+          </div>
+        </div>
+
+        <!-- Latest appointments -->
+        <div class="section-label">Latest appointments</div>
+        <div class="card table-card" id="tableCard">
+          <div class="state">
+            <div style="color:var(--hint);font-size:13px">No data loaded yet</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── CONFIG — change this to your actual API URL ──
+    const API_BASE = 'http://localhost:56763/api/DoctorsDashboardAdmin';
+
+    let donutChart = null;
+
+    async function fetchDashboard() {
+      const branch = document.getElementById('branchSel').value;
+      const date_filter = document.getElementById('filterSel').value;
+      const btn = document.getElementById('fetchBtn');
+
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      hideError();
+
+      try {
+        const res = await fetch(`${API_BASE}/DoctorsDashboardAdmin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ branch, date_filter })
+        });
+
+        if (!res.ok) throw new Error(`Server error: ${res.status}`);
+
+        const data = await res.json();
+
+        renderKPIs(data.kpis);
+        renderDonut(data.status_breakdown);
+        renderUtilization(data.doctor_utilization);
+        renderTable(data.latest_appointments);
+
+        document.getElementById('chartsRow').style.display = 'grid';
+        document.getElementById('lastUpdated').textContent =
+          `Last updated: ${new Date().toLocaleTimeString()}`;
+
+      } catch (err) {
+        showError(`Could not load dashboard data. ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Fetch data';
+      }
+    }
+
+    function renderKPIs(kpis) {
+      if (!kpis) return;
+
+      const completionColor =
+        kpis.completion_rate >= 70 ? 'pill-green' :
+          kpis.completion_rate >= 50 ? 'pill-amber' : 'pill-red';
+
+      const noShowColor =
+        kpis.no_show_rate <= 10 ? 'pill-green' :
+          kpis.no_show_rate <= 20 ? 'pill-amber' : 'pill-red';
+
+      document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total appointments</div>
+      <div class="kpi-value">${kpis.total_appointments.toLocaleString()}</div>
+      <div class="kpi-sub">Selected period</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Completed</div>
+      <div class="kpi-value">${kpis.total_completed.toLocaleString()}</div>
+      <span class="kpi-pill ${completionColor}">${kpis.completion_rate}% rate</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">No-shows</div>
+      <div class="kpi-value">${kpis.total_no_show.toLocaleString()}</div>
+      <span class="kpi-pill ${noShowColor}">${kpis.no_show_rate}% rate</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active doctors</div>
+      <div class="kpi-value">${kpis.active_doctors}</div>
+      <div class="kpi-sub">With appointments this period</div>
+    </div>
+    <div class="kpi-card" style="grid-column: span 2">
+      <div class="kpi-label">Pending appointments</div>
+      <div class="kpi-value">${((kpis.total_appointments - kpis.total_completed - kpis.total_no_show) > 0
+          ? kpis.total_appointments - kpis.total_completed - kpis.total_no_show : 0).toLocaleString()}</div>
+      <div class="kpi-sub">Awaiting completion</div>
+    </div>
+  `;
+    }
+
+    function renderDonut(breakdown) {
+      if (!breakdown) return;
+
+      const labels = ['Completed', 'Pending', 'Cancelled', 'No-show'];
+      const values = [
+        breakdown.total_completed,
+        breakdown.total_pending,
+        breakdown.total_cancelled,
+        breakdown.total_no_show
+      ];
+      const colors = ['#027A48', '#B54708', '#667085', '#B42318'];
+
+      if (donutChart) donutChart.destroy();
+
+      donutChart = new Chart(document.getElementById('donutChart'), {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }]
+        },
+        options: {
+          cutout: '70%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.label}: ${ctx.raw}`
+              }
+            }
+          }
+        }
+      });
+
+      const total = values.reduce((a, b) => a + b, 0);
+      document.getElementById('donutLegend').innerHTML = labels.map((l, i) => `
+    <div class="leg">
+      <div class="leg-dot" style="background:${colors[i]}"></div>
+      ${l} — ${total > 0 ? Math.round(values[i] / total * 100) : 0}%
+    </div>
+  `).join('');
+    }
+
+    function renderUtilization(doctors) {
+      if (!doctors || !doctors.length) {
+        document.getElementById('utilList').innerHTML =
+          '<div class="state"><div>No utilization data</div></div>';
+        return;
+      }
+
+      const max = Math.max(...doctors.map(d => d.filled_slots));
+
+      document.getElementById('utilList').innerHTML = doctors.map(d => `
+    <div class="util-row">
+      <div class="util-name">${d.name}</div>
+      <div class="util-track">
+        <div class="util-fill" style="width:${max > 0 ? Math.round(d.filled_slots / max * 100) : 0}%"></div>
+      </div>
+      <div class="util-pct">${d.filled_slots}</div>
+    </div>
+  `).join('');
+    }
+
+    function renderTable(appointments) {
+      if (!appointments || !appointments.length) {
+        document.getElementById('tableCard').innerHTML =
+          '<div class="state"><div>No appointments found for this period</div></div>';
+        return;
+      }
+
+      document.getElementById('tableCard').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Patient</th>
+          <th>Doctor</th>
+          <th>Specialty</th>
+          <th>Scheduled</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${appointments.map((a, i) => `
+          <tr>
+            <td style="color:var(--hint);font-size:12px">${i + 1}</td>
+            <td style="font-weight:500">${a.patient_name}</td>
+            <td>${a.doctor_name}</td>
+            <td style="color:var(--muted)">${a.specialty}</td>
+            <td style="color:var(--muted);font-size:12px">${a.scheduled_at}</td>
+            <td><span class="badge b-${a.status}">${formatStatus(a.status)}</span></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+    }
+
+    function formatStatus(s) {
+      return { completed: 'Completed', pending: 'Pending', cancelled: 'Cancelled', no_show: 'No-show' }[s] || s;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorBanner');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function hideError() {
+      document.getElementById('errorBanner').style.display = 'none';
+    }
+  </script>
+</body>
+
+</html>
